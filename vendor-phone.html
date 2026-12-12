@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>ሂሳቤ · የኮድ መሣሪያ (ስልክ)</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:16px 14px 34px;background:#0b0f14;color:#eef4f9;
+    font-family:"Noto Sans Ethiopic",system-ui,sans-serif;font-size:16px}
+  h1{font-size:21px;margin:0 0 2px}
+  .sub{color:#93a1ae;font-size:13px;margin-bottom:16px;line-height:1.5}
+  .card{background:#141a21;border:1px solid #27303a;border-radius:16px;padding:15px;margin-bottom:13px}
+  label{display:block;font-size:13px;color:#93a1ae;margin:11px 0 5px;font-weight:700}
+  input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #27303a;background:#1a222b;
+    color:#eef4f9;font-size:17px;font-family:inherit}
+  button{width:100%;margin-top:13px;padding:16px;border:0;border-radius:13px;background:#22c55e;color:#04240f;
+    font-size:17px;font-weight:800;font-family:inherit;cursor:pointer}
+  button.sec{background:#27303a;color:#c9d5df}
+  .out{margin-top:13px;background:#0f1a14;border:1px solid #2f6b45;border-radius:12px;padding:13px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;color:#b6f5ce;
+    display:none;line-height:1.5}
+  .out.show{display:block}
+  .warn{background:rgba(245,158,11,.12);border:1px solid #7c5a19;color:#f7c96b;border-radius:12px;
+    padding:12px;font-size:13px;line-height:1.55;margin-bottom:14px}
+  .hint{color:#93a1ae;font-size:12px;line-height:1.55;margin-top:8px}
+  .pass{font-size:26px;letter-spacing:12px;text-align:center;float:none}
+  .big{font-size:19px;text-align:center}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+  .pinpad button{margin:0;background:#1a222b;color:#eef4f9;font-size:23px;padding:17px 0;border:1px solid #27303a}
+  .dots{text-align:center;font-size:26px;letter-spacing:10px;color:#22c55e;height:34px}
+  .err{color:#ff9c9c;font-size:13.5px;font-weight:700;text-align:center;min-height:18px;margin-top:8px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .due{font-size:13.5px;line-height:1.9}
+  .due .it{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #1e2731;padding:7px 0}
+  .due .it b{color:#eef4f9}
+  .st{font-size:11.5px;padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .st.ok{background:#12331f;color:#7fe0a4;border:1px solid #2f6b45}
+  .st.soon{background:#3a2a05;color:#f7c96b;border:1px solid #7c5a19}
+  .st.late{background:#3a1212;color:#ff9c9c;border:1px solid #7c2a2a}
+  .hide{display:none!important}
+  .pinbox{max-width:340px;margin:8vh auto 0}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+  textarea{width:100%;background:#0f151b;border:1px solid #27303a;color:#e8eef3;border-radius:10px;
+    padding:10px;font-family:inherit;font-size:14px;line-height:1.7;resize:vertical}
+  .tabs button{margin:0;background:#1a222b;color:#93a1ae;font-size:14.5px;padding:12px;border:1px solid #27303a}
+  .tabs button.on{background:#0f2a1c;color:#b6f5ce;border-color:#2f6b45}
+</style>
+</head>
+<body>
+
+<!-- ─────────── lock: the phone itself ─────────── -->
+<div id="lockView" class="pinbox">
+  <div style="text-align:center;font-size:34px;margin-bottom:6px">📱🔐</div>
+  <h1 style="text-align:center">የእርስዎ ስልክ ብቻ</h1>
+  <div class="sub" style="text-align:center">ይህ መሣሪያ በዚህ ስልክ ላይ ብቻ ይከፈታል።<br>
+    This tool opens on this phone only.</div>
+  <div class="dots" id="pinDots"></div>
+  <div class="err" id="pinErr"></div>
+  <div class="pinpad" id="pinPad"></div>
+</div>
+
+<!-- ─────────── first time on this phone ─────────── -->
+<div id="setupView" class="pinbox hide">
+  <div style="text-align:center;font-size:34px;margin-bottom:6px">🔑</div>
+  <h1 style="text-align:center">የግል ቁልፍ ይጫኑ</h1>
+  <div class="sub" style="text-align:center">አንድ ጊዜ ብቻ። ቁልፉ በዚህ ስልክ ውስጥ ይቀመጣል፤ ወደ የትም አይላክም።<br>
+    Load <code>license-key.json</code> once; it stays on this phone.</div>
+  <div class="card">
+    <input type="file" id="keyFile" accept=".json,application/json">
+    <div class="hint">ከዚያ የስልክ መለያ ቁልፍ (6 አሃዝ) ይዘጋጃል። · You then set a 6-digit phone PIN.</div>
+  </div>
+</div>
+
+<!-- ─────────── the tool ─────────── -->
+<div id="appView" class="hide">
+  <h1>ሂሳቤ · የኮድ መሣሪያ</h1>
+  <div class="sub">የእርስዎ ስልክ ብቻ · this phone only · <span id="whoami"></span></div>
+
+  <div class="tabs">
+    <button id="tabIssue" class="on">🔑 ኮድ አውጣ</button>
+    <button id="tabDue">📋 የክፍያ ቀን</button>
+    <button id="tabBatch">📦 በአንድ ጊዜ</button>
+  </div>
+
+  <div id="paneIssue">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>የደንበኛ መለያ</label>
+          <input id="cid" placeholder="BS-2019-0001" autocomplete="off">
+        </div>
+        <div>
+          <label>የሱቁ ስም</label>
+          <input id="shop" placeholder="የአበበ ሬስቶራንት" autocomplete="off">
+        </div>
+      </div>
+      <label>እቅድ</label>
+      <select id="plan">
+        <option value="basic">ወርሃዊ ሪፖርት · 500 ብር / ወር</option>
+        <option value="report">ሙሉ ሪፖርት · 1,000 ብር / ወር</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>ወራት</label>
+          <select id="months">
+            <option value="1">1 ወር</option>
+            <option value="3">3 ወር</option>
+            <option value="6">6 ወር</option>
+            <option value="12">12 ወር</option>
+          </select>
+        </div>
+        <div>
+          <label>የተከፈለበት መንገድ</label>
+          <select id="via">
+            <option>ቴሌብር</option>
+            <option>CBE Birr</option>
+            <option>ባንክ</option>
+            <option>ጥሬ ገንዘብ</option>
+          </select>
+        </div>
+      </div>
+      <label>የክፍያ ጊዜው የሚጀምረው</label>
+      <select id="start">
+        <option value="now">ዛሬ ጀምሮ</option>
+        <option value="previous">ካለፈው ኮድ በኋላ ቀጥሎ</option>
+      </select>
+      <button id="gen">🔑 ኮድ አውጣ</button>
+      <div class="out" id="out"></div>
+      <div class="row" id="outActs" style="display:none">
+        <button class="sec" id="copyBtn" style="margin-top:10px">📋 ቅዳ</button>
+        <button class="sec" id="shareBtn" style="margin-top:10px">📤 ላክ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="paneDue" class="hide">
+    <div class="card">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px">የክፍያ ቀን የሚጠብቁ</div>
+      <div class="due" id="due">—</div>
+      <div class="hint">ከ5 ቀን በፊት “soon”, ቀኑ ሲያልፍ “late”.</div>
+      <button class="sec" id="csvBtn">⬇︎ CSV</button>
+    </div>
+  </div>
+
+  <div id="paneBatch" class="hide">
+    <div class="card">
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px">📦 ብዙ ኮድ በአንድ ጊዜ</div>
+      <div class="hint" style="margin-bottom:8px">አንድ ድርጅት ስምና TIN ከገባ በኋላ ብዙ ኮዶችን በአንድ ጊዜ ያውጡ — እያንዳንዱ ለተለየ ድርጅት ነው።<br>
+        One line per business: <b>business name, TIN</b> — a code for each.</div>
+      <label>ድርጅቶች · businesses (አንድ በአንድ መስመር · one per line)</label>
+      <textarea id="blist" rows="5" placeholder="የአበበ ሬስቶራንት, 0012345678&#10;ሰላም ሚኒማርኬት, 0098765432"></textarea>
+      <div class="row">
+        <div><label>እቅድ</label>
+          <select id="bplan"><option value="basic">500 ብር</option><option value="report">1,000 ብር</option></select>
+        </div>
+        <div><label>ወራት</label>
+          <select id="bmonths"><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option><option value="1">1</option></select>
+        </div>
+      </div>
+      <label>የተከፈለበት መንገድ</label>
+      <select id="bvia"><option>ቴሌብር</option><option>CBE Birr</option><option>ባንክ</option><option>ጥሬ ገንዘብ</option></select>
+      <button id="bgen">📦 ኮዶቹን አውጣ</button>
+      <div class="hint" id="bstat"></div>
+      <div class="row" id="bacts" style="display:none">
+        <button class="sec" id="bcopy">📋 ቅዳ (ሁሉም)</button>
+        <button class="sec" id="bcsv">⬇︎ CSV</button>
+      </div>
+      <div id="bout" class="hint" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <button class="sec" id="lockNow" style="margin-top:18px">🔒 ዘጋ (ወደ መለያ ቁልፍ)</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var K = { key: 'birr.vendor.key.v1', pin: 'birr.vendor.pin.v1', log: 'birr.issued', seed: 'birr.vendor.seed.v1' };
+  var kp = null, pinBuf = '', setupBuf = '', setupFirst = '', mode = 'verify';
+
+  function b64url(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function remove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  /* ── the phone lock ── */
+  function phoneId() {
+    var s = read(K.seed);
+    if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); store(K.seed, s); }
+    return s;
+  }
+  function hashPin(p) {
+    /* simple, dependency-free digest so the PIN is not stored in clear */
+    var h1 = 0x811c9dc5, h2 = 0x1000193, str = phoneId() + '|' + p;
+    for (var i = 0; i < str.length; i++) {
+      h1 = (h1 ^ str.charCodeAt(i)) >>> 0; h1 = (h1 * 16777619) >>> 0;
+      h2 = (h2 + str.charCodeAt(i) * (i + 7)) >>> 0; h2 = ((h2 << 5) | (h2 >>> 27)) >>> 0;
+    }
+    return h1.toString(16) + h2.toString(16);
+  }
+  function hasPin() { return !!read(K.pin); }
+
+  function drawPad(grid, onKey) {
+    var keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+    grid.innerHTML = keys.map(function (k) {
+      return k ? '<button data-k="' + k + '">' + k + '</button>' : '<button disabled style="opacity:.25"></button>';
+    }).join('');
+    Array.prototype.forEach.call(grid.querySelectorAll('button[data-k]'), function (b) {
+      b.onclick = function () { onKey(b.dataset.k); };
+    });
+  }
+  function dots(n, total) {
+    var out = '';
+    for (var i = 0; i < (total || 6); i++) out += i < n ? '●' : '○';
+    return out;
+  }
+
+  /* ── verify mode: open the tool ── */
+  function showLock() {
+    $('#lockView').classList.remove('hide');
+    $('#setupView').classList.add('hide');
+    $('#appView').classList.add('hide');
+    pinBuf = ''; $('#pinDots').textContent = dots(0); $('#pinErr').textContent = '';
+    if (!hasPin()) { startSetup(); return; }
+    drawPad($('#pinPad'), function (k) {
+      if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
+      else if (pinBuf.length < 6) pinBuf += k;
+      $('#pinDots').textContent = dots(pinBuf.length);
+      if (pinBuf.length === 6) {
+        if (hashPin(pinBuf) === read(K.pin)) { openTool(); }
+        else {
+          $('#pinErr').textContent = '⚠ ቁጥሩ ስህተት ነው · wrong PIN';
+          pinBuf = ''; setTimeout(function () { $('#pinDots').textContent = dots(0); }, 300);
+        }
+      }
+    });
+  }
+
+  /* ── first run: key file, then choose the phone PIN ── */
+  function startSetup() {
+    $('#lockView').classList.add('hide');
+    $('#setupView').classList.remove('hide');
+    mode = 'setup';
+  }
+  $('#keyFile').onchange = function (ev) {
+    var f = ev.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var j = JSON.parse(fr.result);
+        if (!j.privateKey) throw new Error('no key');
+        store(K.key, JSON.stringify(j.privateKey));
+        askPin();
+      } catch (e) {
+        alert('የቁልፍ ፋይሉ አልተነበበም · could not read the key file');
+      }
+    };
+    fr.readAsText(f);
+  };
+  function askPin() {
+    $('#setupView').innerHTML =
+      '<div style="text-align:center;font-size:34px;margin-bottom:6px">🔢</div>' +
+      '<h1 style="text-align:center">የስልክ መለያ ቁጥር ይምረጡ</h1>' +
+      '<div class="sub" style="text-align:center">6 አሃዝ። ይህ ቁጥር መሣሪያውን በዚህ ስልክ ላይ ብቻ ይከፍታል።<br>Choose a 6-digit PIN for this phone.</div>' +
+      '<div class="dots" id="suDots"></div><div class="err" id="suErr"></div><div class="pinpad" id="suPad"></div>';
+    setupBuf = ''; setupFirst = '';
+    drawPad($('#suPad'), function (k) {
+      if (k === '⌫') setupBuf = setupBuf.slice(0, -1);
+      else if (setupBuf.length < 6) setupBuf += k;
+      $('#suDots').textContent = dots(setupBuf.length);
+      if (setupBuf.length === 6) {
+        if (!setupFirst) { setupFirst = setupBuf; setupBuf = ''; $('#suErr').textContent = '🔁 እንደገና ይጻፉ · repeat the PIN'; $('#suDots').textContent = dots(0); }
+        else if (setupFirst === setupBuf) { store(K.pin, hashPin(setupBuf)); openTool(); }
+        else { setupFirst = ''; setupBuf = ''; $('#suErr').textContent = '⚠ አልተመሳሰለም · does not match'; $('#suDots').textContent = dots(0); }
+      }
+    });
+  }
+
+  /* ── the tool itself ── */
+  function openTool() {
+    $('#lockView').classList.add('hide');
+    $('#setupView').classList.add('hide');
+    $('#appView').classList.remove('hide');
+    try { kp = JSON.parse(read(K.key)); } catch (e) { kp = null; }
+    if (!kp) { remove(K.pin); showLock(); return; }
+    $('#whoami').textContent = 'PIN ✓';
+    renderDue();
+  }
+  $('#lockNow').onclick = showLock;
+
+  function tab(which) {
+    ['Issue', 'Due', 'Batch'].forEach(function (n) {
+      var pane = $('#pane' + n), btn = $('#tab' + n);
+      if (!pane || !btn) return;
+      pane.classList.toggle('hide', n !== which);
+      btn.classList.toggle('on', n === which);
+    });
+    if (which === 'Due') renderDue();
+  }
+  $('#tabIssue').onclick = function () { tab('Issue'); };
+  $('#tabDue').onclick = function () { tab('Due'); };
+  $('#tabBatch').onclick = function () { tab('Batch'); };
+
+  /* ── batch: a list of businesses in, a list of codes out ── */
+  var batchOut = [], batchText = '';
+  $('#bgen').onclick = function () {
+    if (!kp) { alert('ቁልፍ የለም · no key loaded'); return; }
+    var lines = $('#blist').value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) { alert('ድርጅቶቹን ያስገቡ · enter the businesses'); return; }
+    if (lines.length > 60) { alert('በአንድ ጊዜ 60 ብቻ · 60 per batch'); return; }
+    var plan = $('#bplan').value, months = +$('#bmonths').value, via = $('#bvia').value;
+    var base = Date.now(), log = JSON.parse(read(K.log) || '[]');
+    var jobs = lines.map(function (l, i) {
+      var parts = l.split(/[,،]/);
+      var shop = (parts[0] || '').trim(), tin = (parts[1] || '').replace(/\D/g, '');
+      var cid = 'BS-' + new Date().getFullYear() + '-' + String(log.length + i + 1).padStart(4, '0');
+      var payload = { id: cid, shop: shop, tin: tin, plan: plan, months: months, via: via,
+                      iat: Date.now(), exp: base + months * 30 * 86400000 };
+      return { cid: cid, shop: shop, tin: tin, payload: payload };
+    });
+    batchOut = []; batchText = '';
+    $('#bstat').textContent = 'በማውጣት ላይ… 0/' + jobs.length;
+    var done = 0;
+    var next = function (i) {
+      if (i >= jobs.length) { finishBatch(); return; }
+      var j = jobs[i];
+      var body = b64url(new TextEncoder().encode(JSON.stringify(j.payload)));
+      crypto.subtle.importKey('jwk', kp, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+        .then(function (key) { return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(body)); })
+        .then(function (sig) {
+          var code = body + '.' + b64url(sig);
+          batchOut.push({ cid: j.cid, shop: j.shop, tin: j.tin, code: code, exp: j.payload.exp,
+                          plan: plan, months: months, via: via, total: (plan === 'report' ? 1000 : 500) * months });
+          done++;
+          $('#bstat').textContent = 'በማውጣት ላይ… ' + done + '/' + jobs.length;
+          setTimeout(function () { next(i + 1); }, 15);
+        })
+        .catch(function (e) { $('#bstat').textContent = 'ስህተት: ' + e.message; });
+    };
+    next(0);
+
+    function finishBatch() {
+      /* the log keeps the renewals honest: one row per business, newest wins */
+      var all = JSON.parse(read(K.log) || '[]');
+      batchOut.forEach(function (r) {
+        all.unshift({ id: r.cid, shop: r.shop, tin: r.tin, plan: r.plan, months: r.months, via: r.via,
+          total: r.total, at: new Date().toISOString(), exp: r.exp });
+      });
+      store(K.log, JSON.stringify(all.slice(0, 900)));
+      batchText = batchOut.map(function (r) {
+        return r.shop + (r.tin ? ' · ' + r.tin : '') + ' · ' + r.cid + '\n' + r.code;
+      }).join('\n\n');
+      var month = new Date(batchOut[0].exp).toISOString().slice(0, 10);
+      $('#bstat').innerHTML = '✓ <b>' + batchOut.length + ' ኮድ</b> · የሚያበቃው ' + month +
+        ' · ጠቅላላ ' + (batchOut.reduce(function (a, r) { return a + r.total; }, 0)).toLocaleString() + ' ብር';
+      $('#bacts').style.display = 'grid';
+      $('#bout').innerHTML = batchOut.slice(0, 3).map(function (r) {
+        return '<div style="border-top:1px dashed #27303a;padding-top:6px;margin-top:6px"><b>' +
+          r.shop + '</b> · ' + r.cid + '<br><span style="word-break:break-all;font-size:11px;color:#93a1ae">' +
+          r.code.slice(0, 54) + '…</span></div>';
+      }).join('') + (batchOut.length > 3 ? '<div style="margin-top:6px">… እና ' + (batchOut.length - 3) + ' ተጨማሪ</div>' : '');
+    }
+  };
+  $('#bcopy').onclick = function () {
+    navigator.clipboard.writeText(batchText).then(function () { $('#bcopy').textContent = '✓ ተቀድቷል'; },
+      function () { $('#bcopy').textContent = '⚠ አልተቻለም'; });
+  };
+  $('#bcsv').onclick = function () {
+    var rows = [['customer_id', 'business', 'tin', 'plan', 'months', 'total_etb', 'paid_by', 'expires', 'code']];
+    batchOut.forEach(function (r) {
+      rows.push([r.cid, r.shop, r.tin, r.plan, r.months, r.total, r.via,
+        new Date(r.exp).toISOString().slice(0, 10), r.code]);
+    });
+    var csv = '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'hisabe-batch-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  };
+
+  var lastCode = '';
+  $('#gen').onclick = function () {
+    if (!kp) { alert('ቁልፍ የለም · no key loaded'); return; }
+    var cid = $('#cid').value.trim() || 'BS-' + new Date().getFullYear() + '-' + Math.floor(Math.random() * 9000 + 1000);
+    var months = +$('#months').value, plan = $('#plan').value, shop = $('#shop').value.trim(), via = $('#via').value;
+    var base = Date.now(), prevExp = 0;
+    if ($('#start').value === 'previous') {
+      JSON.parse(read(K.log) || '[]').forEach(function (r) { if (r.id === cid && r.exp > prevExp) prevExp = r.exp; });
+    }
+    if (prevExp > Date.now()) base = prevExp;
+    var payload = { id: cid, shop: shop, plan: plan, months: months, via: via,
+                    iat: Date.now(), exp: base + months * 30 * 86400000 };
+    var body = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+    crypto.subtle.importKey('jwk', kp, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+      .then(function (key) { return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(body)); })
+      .then(function (sig) {
+        lastCode = body + '.' + b64url(sig);
+        $('#out').textContent = lastCode;
+        $('#out').classList.add('show');
+        $('#outActs').style.display = 'grid';
+        var log = JSON.parse(read(K.log) || '[]');
+        log.unshift({ id: cid, shop: shop, plan: plan, months: months, via: via,
+          total: (plan === 'report' ? 1000 : 500) * months,
+          at: new Date().toISOString(), exp: payload.exp });
+        store(K.log, JSON.stringify(log.slice(0, 900)));
+        renderDue();
+      })
+      .catch(function (e) { alert('ኮዱ አልተሠራም: ' + e.message); });
+  };
+
+  $('#copyBtn').onclick = function () {
+    navigator.clipboard.writeText(lastCode).then(function () { $('#copyBtn').textContent = '✓ ተቀድቷል'; },
+      function () { $('#out').textContent = lastCode; });
+  };
+  $('#shareBtn').onclick = function () {
+    if (navigator.share) navigator.share({ title: 'ሂሳቤ ኮድ', text: lastCode }).catch(function () {});
+    else navigator.clipboard.writeText(lastCode);
+  };
+
+  function latestByShop() {
+    var log = JSON.parse(read(K.log) || '[]'), map = {};
+    log.forEach(function (r) { var k = r.id || r.shop || '—'; if (!map[k] || (r.exp || 0) > (map[k].exp || 0)) map[k] = r; });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (a.exp || 0) - (b.exp || 0); });
+  }
+  function renderDue() {
+    var rows = latestByShop(), now = Date.now(), out = [], reno = 0;
+    rows.forEach(function (r) {
+      var days = Math.round(((r.exp || 0) - now) / 86400000);
+      var cls = days < 0 ? 'late' : days <= 5 ? 'soon' : 'ok';
+      if (days < 6) reno++;
+      out.push('<div class="it"><span><b>' + (r.shop || r.id) + '</b> · ' +
+        (r.plan === 'report' ? 'ሪፖርት' : 'መሠረታዊ') + '<br><span style="color:#93a1ae">እስከ ' +
+        new Date(r.exp || 0).toISOString().slice(0, 10) + '</span></span>' +
+        '<span class="st ' + cls + '">' + (days < 0 ? Math.abs(days) + ' ቀን አልፏል' : days + ' ቀን') + '</span></div>');
+    });
+    $('#due').innerHTML = (reno ? '<div style="color:#f7c96b;font-weight:800;margin-bottom:6px">' + reno + ' ድርጅት ይታደሳል · ' + reno + ' to renew</div>' : '') +
+      (out.length ? out.join('') : '—');
+  }
+  $('#csvBtn').onclick = function () {
+    var rows = [['customer_id', 'business', 'plan', 'months', 'total_etb', 'paid_by', 'issued', 'expires']];
+    latestByShop().forEach(function (r) {
+      rows.push([r.id || '', r.shop || '', r.plan || 'basic', r.months || '', r.total || '', r.via || '',
+        (r.at || '').slice(0, 10), new Date(r.exp || 0).toISOString().slice(0, 10)]);
+    });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'birr-subscriptions-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  };
+
+  showLock();
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68c58865dee1bcc',t:'MTc5NzA3NDQ4OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68c58865dee1bcc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
