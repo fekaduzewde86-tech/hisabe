@@ -31,11 +31,11 @@
   button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
 
   /* ---------- header ---------- */
-  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;min-width:0;overflow:hidden}
   .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:.5px}
   .logo .dot{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#22c55e,#0e7490);
     display:grid;place-items:center;font-size:20px;color:#04240f}
-  .today{font-size:16px;color:var(--dim);text-align:left;line-height:1.3}
+  .today{min-width:0;overflow:hidden;font-size:16px;color:var(--dim);text-align:left;line-height:1.3}
   .today b{display:block;color:var(--ink);font-size:19px}
 
   /* ---------- day chooser ---------- */
@@ -110,6 +110,9 @@
   .sheet.show{display:flex}
   .pad{width:100%;max-width:640px;margin:0 auto;background:var(--card);border-radius:26px 26px 0 0;
     padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+  /* on a phone the keyboard takes half the screen: the sheet must scroll, or the
+     register button hides behind the keys */
+  .sheet>.pad{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .pad .in{font-size:44px;font-weight:900;text-align:right;padding:10px 14px;background:var(--card2);
     border-radius:16px;min-height:74px;font-variant-numeric:tabular-nums}
   .pad .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
@@ -157,9 +160,14 @@
   .cambtn{background:#111a23;border:1px dashed #3a4a5a;color:#cfe0ee;border-radius:14px;
     padding:12px 8px;font-size:14px;font-weight:700;font-family:inherit}
   .cambtn:active{background:#16222e}
-  .frontpay{background:#0d1620;border:1px solid #1f2c3a;border-radius:16px;padding:12px;margin-top:12px}
-  .frontpay .fptitle{font-weight:800;font-size:15px;color:#e8eef4;margin-bottom:8px}
-  .frontpay .fpnote{font-size:12.5px;color:#93a1ae;line-height:1.6;margin-top:6px}
+  .frontpay{background:linear-gradient(180deg,#10261a,#0d1a14);border:1.5px solid #2f6b45;
+    border-radius:16px;padding:11px 12px;margin-top:10px}
+  .frontpay .fptitle{font-weight:900;font-size:16px;color:#b6f5ce;margin-bottom:7px;letter-spacing:.2px}
+  .frontpay .fptitle small{display:block;font-weight:600;font-size:11.5px;color:#8fb7a2;letter-spacing:0}
+  .frontpay .payrow{background:#0b1a12;border:1px solid #23402f}
+  .frontpay .payrow .pl{color:#9fc4ad}
+  .frontpay .payrow .pn{color:#d8ffe8}
+  .frontpay .fpnote{font-size:12.5px;color:#9fc4ad;line-height:1.6;margin-top:7px}
   .frontpay .fpcode{margin-top:10px;width:100%;background:#0f2b1b;border:1px solid #2f6b45;
     color:#b6f5ce;border-radius:12px;padding:12px;font-size:14.5px;font-weight:800;font-family:inherit}
   .payline{margin-top:10px;font-size:13.5px;color:#93a1ae;line-height:1.7}
@@ -300,6 +308,20 @@
   <div class="today" id="todayLbl"><b>—</b></div>
 </div>
 
+<div class="frontpay no-print" id="frontPay">
+  <div class="fptitle">💳 እዚህ ይክፈሉ · pay here</div>
+  <div class="payrow"><span class="pl">CBE ባንክ</span><span class="pn" id="fpCbe"></span>
+    <button class="pc" id="fpCbeCopy">📋 ቅዳ</button></div>
+  <div class="payrow"><span class="pl">ቴሌብር</span><span class="pn" id="fpTel"></span>
+    <button class="pc" id="fpTelCopy">📋 ቅዳ</button></div>
+  <div class="fpnote" id="fpNote"></div>
+  <button class="fpcode" id="fpCode">🔑 ኮድ አስገባ · enter code</button>
+  <div style="text-align:right;font-size:10.5px;color:#6f8d7c;margin-top:6px" id="fpStamp"></div>
+</div>
+
+
+</div>
+
 <div class="grace" id="graceBanner"></div>
 
 <div class="phwarn no-print" id="photoWarn"></div>
@@ -348,16 +370,6 @@
     <div class="words" id="vatMonthWords"></div>
     <div class="split" id="vatMonthSplit"></div>
   </button>
-</div>
-
-<div class="frontpay no-print" id="frontPay">
-  <div class="fptitle">💳 እዚህ ይክፈሉ · pay here</div>
-  <div class="payrow"><span class="pl">CBE ባንክ</span><span class="pn" id="fpCbe"></span>
-    <button class="pc" id="fpCbeCopy">📋 ቅዳ</button></div>
-  <div class="payrow"><span class="pl">ቴሌብር</span><span class="pn" id="fpTel"></span>
-    <button class="pc" id="fpTelCopy">📋 ቅዳ</button></div>
-  <div class="fpnote" id="fpNote"></div>
-  <button class="fpcode" id="fpCode">🔑 ኮድ አስገባ · enter code</button>
 </div>
 
 <button class="reportbtn" id="btnReport" style="display:none">📄 የመንግስት ወርሃዊ ተእታ ሪፖርት</button>
@@ -1115,8 +1127,8 @@ var Words = (function () {
 /* ───────────── the app ───────────── */
 (function () {
   'use strict';
-  var VERSION = '1.0';
-  var BUILD = '2026-12-11';
+  var VERSION = '1.1';
+  var BUILD = '2026-12-12';
   var PRISTINE = document.documentElement.outerHTML;  /* clean copy for ⬇︎ አውርድ */
   var KEY = 'birr.simple.v1';
 
@@ -1950,6 +1962,9 @@ var Words = (function () {
     $('#foot').innerHTML = 'ቀላል ተእታ መዝገብ · ፎቶ ብቻ · 15% · ' +
       (SUPPORT.ama ? '<b style="direction:ltr">' + escH(SUPPORT.ama) + '</b> · ' : '') +
       '<span style="opacity:.7">v' + VERSION + ' (' + BUILD + ')</span>';
+    /* the build stamp sits under the pay box too: if it is not 1.1, the phone is on an old copy */
+    var fs = $('#fpStamp');
+    if (fs) fs.textContent = 'v' + VERSION + ' · ' + BUILD;
     renderSupport();
     renderSafety();
     renderPhotoWarn();
@@ -2961,5 +2976,5 @@ var Words = (function () {
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68d8f583d8ff7f3',t:'MTc5NzA4NzIyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68d8f583d8ff7f3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68ded388e449dd1',t:'MTc5NzA5MTA2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68ded388e449dd1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
