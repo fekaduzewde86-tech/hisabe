@@ -172,7 +172,13 @@
   .payrow .pc{background:#16324a;border:1px solid #2a4d6d;color:#cfe6fb;border-radius:9px;
     padding:6px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
   .planbadge{display:none;background:#0f2b1b;border:1px solid #2f6b45;color:#b6f5ce;
-    padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:middle;margin-left:8px}
+    padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:middle;margin-left:8px;
+    max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .shopgrid textarea{border:1.5px solid #d5dde4;border-radius:12px;padding:13px 14px;font-family:inherit;
+    font-size:17px;font-weight:700;color:#1d2b36;background:#fbfcfd;width:100%;line-height:1.45;
+    min-height:76px;resize:none;overflow:hidden;word-break:break-word}
+  .shopgrid textarea:focus{outline:none;border-color:#0a7d5a}
+  .shopgrid .cnt{font-size:11.5px;font-weight:700;color:#8b97a2;text-align:right;margin-top:-4px}
   /* report sheet */
   .sheet.rep{align-items:flex-start;overflow:auto}
   .repbox{width:100%;max-width:760px;margin:0 auto;background:#fff;color:#111;border-radius:18px 18px 0 0;
@@ -449,13 +455,15 @@
 <!-- staff-only: turns the lock off for a shop (they cannot do it themselves) -->
 <div class="sheet" id="otherShop">
   <div class="pad">
-    <div class="shoptit">⚠ የሌላ ድርጅት ደረሰኝ</div>
-    <div style="font-size:13.5px;color:#c9d5df;line-height:1.6">
-      ይህ ደረሰኝ የ<b id="osFound">—</b> ነው፤ የዚህ ድርጅት ስም ግን <b id="osMine">—</b> ነው።<br>
-      <span style="color:#8b97a2;font-size:12.5px">This receipt belongs to another business, not to this account.</span>
+    <div class="shoptit">⚠ በደረሰኙ ላይ ያለው ቁጥር ከድርጅትዎ ጋር አይመሳሰልም</div>
+    <div style="font-size:14px;color:#c9d5df;line-height:1.65">
+      በፎቶው ላይ <b id="osFound">—</b> ተጽፏል፤ የእርስዎ ደግሞ <b id="osMine">—</b> ነው።<br>
+      ደረሰኙ የእርስዎ ከሆነ — ምናልባት TINዎን በተሳሳተ መንገድ ጽፈው ይሆናል። በዚህ ጊዜ <b>ስሙንና TINውን አስተካክለው</b> ይመዝግቡት።<br>
+      <span style="color:#8b97a2;font-size:12.5px">The number on this receipt does not match your business. If it is yours, fix your TIN in the registration.</span>
     </div>
-    <button class="ok" id="osKeep" style="background:#7c2d12;color:#fff4e6">አስቀምጠው · keep anyway</button>
-    <button class="cancel" id="osDel">አጥፋ · remove</button>
+    <button class="ok" id="osKeep" style="background:#14532d;color:#e6fff0">✅ የእኔ ነው — አስቀምጠው · mine, keep it</button>
+    <button class="ok" id="osFix" style="background:#1e3a5f;color:#e6f0ff">🪪 TIN አስተካክል · fix my TIN</button>
+    <button class="cancel" id="osDel">🗑 አጥፋ · remove this receipt</button>
   </div>
 </div>
 
@@ -465,8 +473,10 @@
     <div style="font-size:13px;color:#8b97a2">የድርጅትዎን ስምና TIN ያስገቡ — በዚህ ስልክ ላይ ለዘላለም ይቀመጣል።<br>
       Register your business — it is stored on this phone only.</div>
     <div class="shopgrid">
-      <label>የድርጅቱ ስም · Business name</label>
-      <input id="shName" autocomplete="off" placeholder="የአበበ ሬስቶራንት">
+      <label>የድርጅቱ ስም · Business name <span style="font-weight:600;opacity:.75">(ሙሉ ስሙን ይጻፉ · write the whole name)</span></label>
+      <textarea id="shName" rows="2" autocomplete="off" spellcheck="false"
+        placeholder="የአበበ ሬስቶራንት · long names are fine, keep typing"></textarea>
+      <div class="cnt" id="shCount"></div>
       <label>TIN · የግብር ከፋይ መለያ (10 አሃዝ)</label>
       <input id="shTin" autocomplete="off" inputmode="numeric" maxlength="10" placeholder="0012345678">
       <div id="shErr"></div>
@@ -1413,7 +1423,18 @@ var Words = (function () {
     if (shopRegistered()) return true;
     if (!db.shop.regAt) { db.shop = db.shop || {}; db.shop.regAt = new Date().toISOString();
       try { localStorage.setItem('birr.reg.v1', db.shop.regAt); } catch (e) {} }
-    $('#shName').value = db.shop.name || '';
+    var nmBox = $('#shName');
+    nmBox.value = db.shop.name || '';
+    (function growName() {
+      var g = function () {
+        nmBox.style.height = 'auto';
+        nmBox.style.height = Math.min(nmBox.scrollHeight + 2, 190) + 'px';
+        var c = $('#shCount');
+        if (c) c.textContent = nmBox.value.trim().length ? nmBox.value.trim().length + ' ፊደል · characters' : '';
+      };
+      nmBox.oninput = g;
+      setTimeout(g, 60);
+    })();
     $('#shTin').value = db.shop.tin || '';
     $('#shErr').textContent = '';
     shopDone = onDone || null;
@@ -1423,6 +1444,11 @@ var Words = (function () {
     return false;
   }
   /* only the owner may change the identity afterwards (staff PIN) */
+  function editShopForced() {
+    shopDone = function () { toast('TIN ተስተካክሏል — «ተቀምጥ» ን እንደገና ይጫኑ · TIN fixed, press save again'); };
+    ensureShop(function () { render(); });
+    $('#shopSheet').classList.add('show');
+  }
   function editShop() {
     if (!shopUiUnlocked()) { staffPad(); return; }
     ensureShop(function () { toast('ተቀይሯል'); render(); });
@@ -1433,6 +1459,12 @@ var Words = (function () {
     var tin = $('#shTin').value.replace(/\D/g, '');
     $('#shErr').textContent = '';
     if (!nm) { $('#shErr').textContent = '⚠ የድርጅቱን ስም ይጻፉ · enter the business name'; return; }
+    /* 120 characters is the storage limit; say so instead of cutting the name in silence */
+    if (nm.length > 120) {
+      $('#shErr').textContent = '⚠ ስሙ ረጅም ነው (' + nm.length + ') — ከ120 ፊደል መብለጥ የለበትም · name is too long, shorten it to 120';
+      return;
+    }
+    nm = nm.slice(0, 120);
     if (tin.length < 8) { $('#shErr').textContent = '⚠ TIN 10 አሃዝ ነው · TIN must be at least 8 digits'; return; }
     db.shop = { name: nm, tin: tin, vatNo: (db.shop && db.shop.vatNo) || '',
                 regAt: (db.shop && db.shop.regAt) || new Date().toISOString() };
@@ -1643,16 +1675,21 @@ var Words = (function () {
   /* shows the "another business's receipt" sheet; cb(true) = keep it anyway */
   function otherShopSheet(found, cb) {
     $('#osFound').textContent = found || '—';
-    $('#osMine').textContent = (db.shop && db.shop.name) || (state.shopName || 'የእኔ ድርጅት');
+    /* show what we are comparing with: the TIN they typed, or the name if no TIN yet */
+    $('#osMine').textContent = shopTin() ? ('TIN ' + shopTin()) : ((db.shop && db.shop.name) || '—');
     $('#otherShop').classList.add('show');
-    var keep = $('#osKeep'), del = $('#osDel');
+    var keep = $('#osKeep'), del = $('#osDel'), fix = $('#osFix');
     var done = function (v) {
       keep.onclick = null; del.onclick = null;
+      if (fix) fix.onclick = null;
       $('#otherShop').classList.remove('show');
       cb(v);
     };
     keep.onclick = function () { done(true); };
     del.onclick = function () { done(false); };
+    /* the common case: a TIN typed with one wrong digit. Drop the receipt, open the
+       registration sheet, and let them save again — no data lost, no silent refusal. */
+    if (fix) fix.onclick = function () { done('fix'); };
   }
 
   /* ---- OCR (Tesseract from CDN, loaded only when a photo arrives) ---- */
@@ -2054,6 +2091,14 @@ var Words = (function () {
   /* a receipt that belongs to another business: tell them, then let them keep it knowingly */
   function nudgeOther(item) {
     otherShopSheet(item.found, function (keep) {
+      if (keep === 'fix') {
+        /* keep the photo, fix the identity, then let them press save again */
+        item.other = false;
+        item.kept = true;
+        render();
+        editShopForced();
+        return;
+      }
       if (!keep) {
         state.queue = state.queue.filter(function (i) { return i.id !== item.id; });
         render();
@@ -2916,5 +2961,5 @@ var Words = (function () {
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68d8f583d8ff7f3',t:'MTc5NzA4NzIyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68d8f583d8ff7f3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
